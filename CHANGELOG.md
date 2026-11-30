@@ -7,7 +7,82 @@ decisions made in the abstract.
 
 ---
 
-## Unreleased
+## v2.0.0 — One skill, two footprints, fixes from production (2026-11-30)
+
+Evidence paths are relative to the Executive-Assistant repo, where both validation projects live.
+
+### `init-harness-teams` folded into `init-harness`
+
+- **Decision:** one skill. `lightweight` is the default; `multi-agent` loads
+  `references/multi-agent.md`; checkpointing loads `references/checkpoint.md`. The choice uses
+  the ≥2-criteria rubric that used to pick between the two skills; a tie gives lightweight.
+- **Why:** the teams skill was a delta that forced reading the base first (451 lines combined),
+  and two descriptions sat in every session's context. References load only when chosen.
+- **Replaced:** `init-harness-teams/SKILL.md` (removed; it stays in git history).
+
+### Builder can't mark its own task done (hook, not charter)
+
+- **Decision:** a `PreToolUse` hook (`tools/guard_builder.py`) blocks `update_progress.py … done`
+  and any Edit/Write on `PROGRESS.md` from the Builder. The Reviewer gets a hook allowing edits to
+  `memory.md` only, and no `Write` tool.
+- **Why:** Builders self-marked tasks done three times despite the charter
+  (`projects/llm-wiki/memory.md:139` T3, `:189` T7/T8).
+- **Replaced:** honor-system charter rules. The Reviewer's `Bash` can still write files, so this
+  reduces the risk rather than closing it.
+
+### Worktree Builders merge before review
+
+- **Decision:** parallel Builders run with `isolation: worktree`; the Lead marks tasks in progress
+  beforehand and merges each branch before the Reviewer and `update_progress.py done` run.
+- **Why:** a Reviewer in the main tree would otherwise review code that isn't there.
+- **Replaced:** parallel Builders writing to the same tree and to `PROGRESS.md` concurrently.
+
+### `update_progress.py` without `shell=True`
+
+- **Decision:** the test command comes after `--` as argv, runs with `shell=False`, and a leading
+  `python` becomes `sys.executable`.
+- **Why:** `shell=True` spawned the Windows Store `python` stub (`projects/llm-wiki/memory.md:284`).
+- **Replaced:** `--test-cmd "<string>"` run through the shell.
+
+### UTF-8 console output in generated scripts
+
+- **Decision:** every generated CLI script reconfigures stdout/stderr to UTF-8 (Ground Rule 6).
+- **Why:** `get_context.py` crashed on cp1252 consoles (`projects/llm-wiki/memory.md:327`).
+
+### Source files written with Write/Edit, never heredocs
+
+- **Decision:** Ground Rule 6.
+- **Why:** a heredoc wrote a real NUL byte and lost its terminator
+  (`projects/desktop-hands-mcp/memory.md:111`).
+
+### venv outside synced folders
+
+- **Decision:** `~/.venvs/<project>`, recorded in the generated `CLAUDE.md`.
+- **Why:** a synced `.venv` broke when moved across machines
+  (`references/sops/sync-pc-notebook-onedrive.md:37`); `desktop-hands-mcp` already ran this
+  pattern (`projects/desktop-hands-mcp/CLAUDE.md:101`).
+
+### `memory.md` holds failures and corrections only
+
+- **Decision:** no pass reports in `memory.md`.
+- **Why:** 7 of 13 entries in `projects/llm-wiki/memory.md` were "passed" notes
+  (`:19, 56, 118, 158, 225, 260, 297`), burying the lessons.
+
+### No auto-push; checkpointing is opt-in
+
+- **Decision:** the `Stop` hook and `checkpoint.py` are no longer in the default scaffold. When opted
+  into, `checkpoint.py` commits locally (`git add -u`), never pushes, guards `stop_hook_active`, and
+  always exits 0. The manual trigger is a `disable-model-invocation` skill instead of
+  `.claude/commands/`.
+- **Why:** v1 pushed on its own whenever a remote existed (v1 `init-harness/SKILL.md:194`), against
+  the user's rule that every push needs an OK.
+
+### Catalog path and cross-reference fixes
+
+- **Decision:** the catalog path uses `$OneDrive` and forward slashes; the MarkItDown section points
+  to THE WAT PRINCIPLE.
+- **Why:** `%OneDrive%` only expands in cmd, and the old cross-reference pointed to the catalog
+  section (v1 `init-harness/SKILL.md:149`, `:178`).
 
 ### Conversation language: Spanish → English (both skills)
 
